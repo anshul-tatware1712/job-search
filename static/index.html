@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Recruiter Finder</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Recruiter Finder</h1>
+    <nav class="tabs">
+      <button class="tab-btn active" data-view="search">Search</button>
+      <button class="tab-btn" data-view="settings">Settings</button>
+    </nav>
+    <span id="credits-indicator" class="credits">Credits: —</span>
+  </header>
+
+  <main>
+    <!-- SEARCH VIEW -->
+    <section id="view-search" class="view">
+      <div class="card">
+        <div class="field-row">
+          <div class="field">
+            <label for="company">Company name</label>
+            <input id="company" type="text" placeholder="e.g. Stripe" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="website">Website (optional)</label>
+            <input id="website" type="text" placeholder="e.g. stripe.com" autocomplete="off">
+          </div>
+        </div>
+        <div class="field">
+          <label for="job-description">Job description (optional — used to tailor generated messages)</label>
+          <textarea id="job-description" rows="3" placeholder="Paste the JD here, e.g. 'Senior Backend Engineer, Go + distributed systems...'"></textarea>
+        </div>
+        <div class="action-row">
+          <button id="search-btn" class="btn btn-primary">Search</button>
+          <span id="cost-estimate" class="cost-estimate"></span>
+          <span id="status-msg" class="status-msg"></span>
+        </div>
+        <p class="hint">Finds people who can plausibly hire you: recruiters, talent acquisition, HR, founders/co-founders, and engineering/hiring managers — not regular employees.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Latest search results</h2>
+        </div>
+        <div class="table-wrap">
+          <table id="results-table">
+            <thead>
+              <tr><th>Name</th><th>Title</th><th>Location</th><th>LinkedIn</th><th></th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <p id="results-empty" class="empty-hint">Search a company to see results here.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>All contacts found (<span id="all-count">0</span>)</h2>
+          <div class="card-actions">
+            <button id="refresh-all-btn" class="btn btn-ghost">Refresh</button>
+            <button id="open-folder-btn" class="btn btn-ghost">Show contacts.csv</button>
+            <button id="clear-all-btn" class="btn btn-danger">Clear list</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="all-table">
+            <thead>
+              <tr><th>Company</th><th>Name</th><th>Title</th><th>LinkedIn</th><th></th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <p id="all-empty" class="empty-hint">No contacts saved yet.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS VIEW -->
+    <section id="view-settings" class="view hidden">
+      <div class="card">
+        <h2>Firecrawl (contact search)</h2>
+        <p class="hint">Stored locally in <code>~/.find_recruiters_config.json</code>, never sent anywhere else.</p>
+        <div class="field">
+          <label for="firecrawl-key-input">API key</label>
+          <input id="firecrawl-key-input" type="password" placeholder="fc-...">
+        </div>
+        <div class="action-row">
+          <button id="save-firecrawl-btn" class="btn btn-primary">Save</button>
+          <span id="firecrawl-status" class="status-msg"></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>AI provider (for Generate Email / LinkedIn message)</h2>
+        <p class="hint">Any official OpenAI-compatible endpoint. Examples: OpenAI (<code>https://api.openai.com/v1</code>, model <code>gpt-4o-mini</code>) or DeepSeek's official platform (<code>https://api.deepseek.com</code>, model <code>deepseek-chat</code>).</p>
+        <div class="field-row">
+          <div class="field grow">
+            <label for="ai-base-url">Base URL</label>
+            <input id="ai-base-url" type="text" placeholder="https://api.deepseek.com">
+          </div>
+          <div class="field">
+            <label for="ai-model">Model</label>
+            <input id="ai-model" type="text" placeholder="deepseek-chat">
+          </div>
+        </div>
+        <div class="field">
+          <label for="ai-key-input">API key</label>
+          <input id="ai-key-input" type="password" placeholder="sk-...">
+        </div>
+        <div class="action-row">
+          <button id="save-ai-btn" class="btn btn-primary">Save</button>
+          <span id="ai-status" class="status-msg"></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Your profile (used in generated drafts)</h2>
+        <div class="field-row">
+          <div class="field">
+            <label for="profile-name">Full name</label>
+            <input id="profile-name" type="text">
+          </div>
+          <div class="field">
+            <label for="profile-title">Title</label>
+            <input id="profile-title" type="text" placeholder="e.g. Full Stack Engineer">
+          </div>
+          <div class="field small">
+            <label for="profile-experience">Experience</label>
+            <input id="profile-experience" type="text" placeholder="e.g. 3+ years">
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="profile-resume-link">Resume link</label>
+            <input id="profile-resume-link" type="text" placeholder="https://... (Drive/Dropbox share link, or a shortened URL)">
+          </div>
+          <div class="field">
+            <label for="profile-intro-link">Intro link (optional)</label>
+            <input id="profile-intro-link" type="text" placeholder="https://... (video intro / portfolio)">
+          </div>
+        </div>
+        <div class="field">
+          <label for="profile-highlights">Highlights — concrete achievements with numbers work far better than a skills list (one per line or semicolon-separated)</label>
+          <textarea id="profile-highlights" rows="4" placeholder="e.g. Reduced checkout latency 30% (200ms to 140ms) by parallelizing backend calls with Go goroutines + caching; Cut bundle size 64% (1.8MB to 640KB), raising Lighthouse 58 to 92; Built a 5-microservice booking platform handling 1,000+ listings"></textarea>
+        </div>
+        <div class="action-row">
+          <button id="save-profile-btn" class="btn btn-primary">Save</button>
+          <span id="profile-status" class="status-msg"></span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Draft modal (Generate Email / LinkedIn message output) -->
+  <div id="draft-modal" class="modal hidden">
+    <div class="modal-box">
+      <h2 id="draft-title">Draft</h2>
+      <div id="draft-loading" class="hint hidden">Generating...</div>
+      <div id="draft-error" class="status-msg error hidden"></div>
+      <div id="draft-content" class="hidden">
+        <div id="draft-subject-row" class="field hidden">
+          <div class="draft-field-header">
+            <label>Subject</label>
+            <button id="copy-subject-btn" class="btn btn-small btn-soft">Copy subject</button>
+          </div>
+          <div class="draft-text draft-subject-text" id="draft-subject"></div>
+        </div>
+        <div class="field">
+          <div class="draft-field-header">
+            <label id="draft-body-label">Body</label>
+            <button id="copy-body-btn" class="btn btn-small btn-soft">Copy body</button>
+          </div>
+          <div class="draft-text" id="draft-body"></div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="copy-all-btn" class="btn btn-primary hidden">Copy all</button>
+        <button id="close-draft-btn" class="btn btn-ghost">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
